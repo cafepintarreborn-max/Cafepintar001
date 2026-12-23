@@ -1,0 +1,6 @@
+{
+  "name": "Cafepintar Community Hub",
+  "description": "Dashboard interaktif untuk Anggota Komunitas Cafepintar yang terhubung langsung ke Google Sheets untuk menampilkan program komunitas, laporan kegiatan, matriks aktivitas, dan direktori anggota.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,411 @@
+{
+  "entities": {
+    "Program": {
+      "title": "Program Komunitas",
+      "description": "Program atau agenda komunitas Cafepintar yang ditambahkan melalui dashboard.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Nama program komunitas.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Kategori program komunitas.",
+          "enum": ["Aktivasi", "Pembinaan", "Kepemimpinan", "Kesejahteraan", "Pendataan", "Sosial"]
+        },
+        "priority": {
+          "type": "string",
+          "description": "Tingkat prioritas program.",
+          "enum": ["Tinggi", "Sedang", "Terjadwal"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Status pelaksanaan program.",
+          "enum": ["Rencana", "Berjalan", "Selesai", "Ditunda"]
+        },
+        "description": {
+          "type": "string",
+          "description": "Tujuan dan uraian singkat program.",
+          "maxLength": 1000
+        },
+        "targetAudience": {
+          "type": "string",
+          "description": "Segmen sasaran peserta program.",
+          "maxLength": 200
+        },
+        "targetCount": {
+          "type": "number",
+          "description": "Target jumlah peserta program."
+        },
+        "targetDate": {
+          "type": "string",
+          "description": "Tanggal target pelaksanaan (YYYY-MM-DD atau kosong).",
+          "maxLength": 20,
+          "pattern": "^(\\d{4}-\\d{2}-\\d{2})?$"
+        },
+        "location": {
+          "type": "string",
+          "description": "Lokasi atau wilayah pelaksanaan program.",
+          "maxLength": 160
+        },
+        "pic": {
+          "type": "string",
+          "description": "Nama penanggung jawab program.",
+          "maxLength": 120
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID pengguna pembuat program.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Nama tampilan pembuat program.",
+          "maxLength": 120
+        },
+        "targetJenjangs": {
+          "type": "array",
+          "description": "Daftar jenjang sasaran peserta (maks 10)."
+        },
+        "targetMemberIds": {
+          "type": "array",
+          "description": "Daftar ID anggota sasaran spesifik (maks 200)."
+        },
+        "targetMemberNames": {
+          "type": "array",
+          "description": "Daftar nama anggota sasaran spesifik (maks 200)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen dari serverTimestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari serverTimestamp."
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "priority",
+        "status",
+        "description",
+        "targetAudience",
+        "targetCount",
+        "targetDate",
+        "location",
+        "pic",
+        "ownerId",
+        "ownerName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityReport": {
+      "title": "Laporan Kegiatan",
+      "description": "Catatan laporan kegiatan komunitas Cafepintar yang diinput dari dashboard.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Nama kegiatan yang dilaksanakan.",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "description": "Jenis kegiatan komunitas.",
+          "enum": ["Kajian & Pembinaan", "Rapat Koordinasi", "Sosial & Bakti", "Pelatihan", "Silaturahmi", "Lainnya"]
+        },
+        "date": {
+          "type": "string",
+          "description": "Tanggal pelaksanaan kegiatan (YYYY-MM-DD).",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "kecamatan": {
+          "type": "string",
+          "description": "Kecamatan pembinaan terkait.",
+          "maxLength": 100
+        },
+        "kodeUpa": {
+          "type": "string",
+          "description": "Kode UPA pelaksana atau terkait (opsional).",
+          "maxLength": 80
+        },
+        "location": {
+          "type": "string",
+          "description": "Lokasi tempat pelaksanaan kegiatan.",
+          "maxLength": 160
+        },
+        "attendeesCount": {
+          "type": "number",
+          "description": "Jumlah peserta hadir."
+        },
+        "pic": {
+          "type": "string",
+          "description": "Penanggung jawab atau notulis laporan.",
+          "maxLength": 120
+        },
+        "summary": {
+          "type": "string",
+          "description": "Ringkasan pelaksanaan dan hasil kegiatan.",
+          "maxLength": 2000
+        },
+        "documentationUrl": {
+          "type": "string",
+          "description": "Tautan dokumentasi foto atau berkas (opsional, http/https).",
+          "maxLength": 500,
+          "pattern": "^(https?://.*)?$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status laporan kegiatan.",
+          "enum": ["Draft", "Terkirim", "Selesai"]
+        },
+        "programId": {
+          "type": "string",
+          "description": "ID program terkait (opsional).",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$"
+        },
+        "ownerId": {
+          "type": "string",
+          "description": "UID pengguna pembuat laporan.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": {
+          "type": "string",
+          "description": "Nama tampilan pembuat laporan.",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan dokumen dari serverTimestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan terakhir dari serverTimestamp."
+        }
+      },
+      "required": [
+        "title",
+        "category",
+        "date",
+        "kecamatan",
+        "kodeUpa",
+        "location",
+        "attendeesCount",
+        "pic",
+        "summary",
+        "documentationUrl",
+        "status",
+        "programId",
+        "ownerId",
+        "ownerName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemberUpdate": {
+      "title": "Pembaruan Data Anggota",
+      "description": "Pembaruan data anggota (alamat lengkap tinggal, RT/RW, pekerjaan, penghasilan, kontak) yang disimpan di database sebagai pelengkap data Google Sheets.",
+      "type": "object",
+      "properties": {
+        "memberKey": {
+          "type": "string",
+          "description": "Kunci unik anggota dari Google Sheets (ID/ROW tersanitasi).",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nia": { "type": "string", "maxLength": 60 },
+        "namaLengkap": { "type": "string", "maxLength": 160 },
+        "alamatLengkapTinggal": { "type": "string", "maxLength": 300 },
+        "rtTinggal": { "type": "string", "maxLength": 10 },
+        "rwTinggal": { "type": "string", "maxLength": 10 },
+        "kodeAlamatTinggal": { "type": "string", "maxLength": 60 },
+        "kelurahanTinggal": { "type": "string", "maxLength": 100 },
+        "kecamatanTinggal": { "type": "string", "maxLength": 100 },
+        "kabKotaTinggal": { "type": "string", "maxLength": 100 },
+        "provinsiTinggal": { "type": "string", "maxLength": 100 },
+        "kelurahanKtp": { "type": "string", "maxLength": 100 },
+        "kecamatanKtp": { "type": "string", "maxLength": 100 },
+        "kabKotaKtp": { "type": "string", "maxLength": 100 },
+        "provinsiKtp": { "type": "string", "maxLength": 100 },
+        "pekerjaan": { "type": "string", "maxLength": 120 },
+        "penghasilan": { "type": "string", "maxLength": 120 },
+        "pendidikan": { "type": "string", "maxLength": 120 },
+        "asuransiKesehatan": { "type": "string", "maxLength": 120 },
+        "noHp": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "catatan": { "type": "string", "maxLength": 500 },
+        "updatedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedByName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "memberKey",
+        "nia",
+        "namaLengkap",
+        "alamatLengkapTinggal",
+        "rtTinggal",
+        "rwTinggal",
+        "kodeAlamatTinggal",
+        "kelurahanTinggal",
+        "kecamatanTinggal",
+        "kabKotaTinggal",
+        "provinsiTinggal",
+        "kelurahanKtp",
+        "kecamatanKtp",
+        "kabKotaKtp",
+        "provinsiKtp",
+        "pekerjaan",
+        "penghasilan",
+        "pendidikan",
+        "asuransiKesehatan",
+        "noHp",
+        "email",
+        "catatan",
+        "updatedByUid",
+        "updatedByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SelfUpdateSubmission": {
+      "title": "Pengajuan Update Mandiri Anggota",
+      "description": "Data pembaruan alamat tinggal (RT/RW), pekerjaan, dan penghasilan yang dikirim langsung oleh anggota melalui link WA.",
+      "type": "object",
+      "properties": {
+        "memberKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nia": { "type": "string", "maxLength": 60 },
+        "namaLengkap": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "alamatLengkapTinggal": { "type": "string", "maxLength": 300 },
+        "rtTinggal": { "type": "string", "maxLength": 10 },
+        "rwTinggal": { "type": "string", "maxLength": 10 },
+        "kodeAlamatTinggal": { "type": "string", "maxLength": 60 },
+        "kelurahanTinggal": { "type": "string", "maxLength": 100 },
+        "kecamatanTinggal": { "type": "string", "maxLength": 100 },
+        "kabKotaTinggal": { "type": "string", "maxLength": 100 },
+        "provinsiTinggal": { "type": "string", "maxLength": 100 },
+        "pekerjaan": { "type": "string", "maxLength": 120 },
+        "penghasilan": { "type": "string", "maxLength": 120 },
+        "pendidikan": { "type": "string", "maxLength": 120 },
+        "asuransiKesehatan": { "type": "string", "maxLength": 120 },
+        "noHp": { "type": "string", "maxLength": 40 },
+        "email": { "type": "string", "maxLength": 160 },
+        "catatan": { "type": "string", "maxLength": 500 },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "memberKey",
+        "nia",
+        "namaLengkap",
+        "alamatLengkapTinggal",
+        "rtTinggal",
+        "rwTinggal",
+        "kodeAlamatTinggal",
+        "kelurahanTinggal",
+        "kecamatanTinggal",
+        "kabKotaTinggal",
+        "provinsiTinggal",
+        "pekerjaan",
+        "penghasilan",
+        "pendidikan",
+        "asuransiKesehatan",
+        "noHp",
+        "email",
+        "catatan",
+        "ownerId",
+        "ownerName",
+        "createdAt"
+      ]
+    },
+    "DirectoryAccess": {
+      "title": "Akses Direktori Anggota",
+      "description": "Daftar email akun Google yang diizinkan membuka tautan khusus Tab Direktori Anggota.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Alamat email Google huruf kecil yang diizinkan.",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "label": {
+          "type": "string",
+          "description": "Nama atau catatan pengurus (opsional).",
+          "maxLength": 120
+        },
+        "addedByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "addedByName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "label", "addedByUid", "addedByName", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/programs/{programId}": {
+      "schema": { "$ref": "#/entities/Program" },
+      "description": "Menyimpan daftar Program Komunitas yang ditambahkan oleh pengurus melalui dashboard."
+    },
+    "/activityReports/{reportId}": {
+      "schema": { "$ref": "#/entities/ActivityReport" },
+      "description": "Menyimpan daftar Laporan Kegiatan komunitas yang dicatat melalui dashboard."
+    },
+    "/memberUpdates/{memberKey}": {
+      "schema": { "$ref": "#/entities/MemberUpdate" },
+      "description": "Menyimpan pembaruan alamat lengkap tinggal (RT/RW), pekerjaan, penghasilan, dan kontak anggota."
+    },
+    "/selfUpdateSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/SelfUpdateSubmission" },
+      "description": "Menyimpan data pembaruan mandiri yang dikirim anggota melalui tautan WhatsApp."
+    },
+    "/directoryAccess/{accessId}": {
+      "schema": { "$ref": "#/entities/DirectoryAccess" },
+      "description": "Daftar email akun Google yang diizinkan mengakses link khusus Tab Direktori Anggota."
+    }
+  }
+}

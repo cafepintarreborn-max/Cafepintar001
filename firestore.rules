@@ -1,0 +1,363 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'cafepintarreborn@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidProgram(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'priority', 'status', 'description',
+          'targetAudience', 'targetCount', 'targetDate', 'location',
+          'pic', 'ownerId', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'priority', 'status', 'description',
+          'targetAudience', 'targetCount', 'targetDate', 'location',
+          'pic', 'ownerId', 'ownerName', 'createdAt', 'updatedAt',
+          'targetJenjangs', 'targetMemberIds', 'targetMemberNames'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 120
+        && data.category is string && data.category in ['Aktivasi', 'Pembinaan', 'Kepemimpinan', 'Kesejahteraan', 'Pendataan', 'Sosial']
+        && data.priority is string && data.priority in ['Tinggi', 'Sedang', 'Terjadwal']
+        && data.status is string && data.status in ['Rencana', 'Berjalan', 'Selesai', 'Ditunda']
+        && data.description is string && data.description.size() <= 1000
+        && data.targetAudience is string && data.targetAudience.size() <= 200
+        && data.targetCount is number && data.targetCount >= 0 && data.targetCount <= 100000
+        && data.targetDate is string && data.targetDate.size() <= 20 && data.targetDate.matches('^(\\d{4}-\\d{2}-\\d{2})?$')
+        && data.location is string && data.location.size() <= 160
+        && data.pic is string && data.pic.size() <= 120
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && (!('targetJenjangs' in data) || (
+          isValidStringList(data.targetJenjangs, 10)
+          && data.targetJenjangs.hasOnly(['PRATAMA', 'MUDA', 'MADYA', 'DEWASA', 'UTAMA', 'BELUM DITETAPKAN'])
+        ))
+        && (!('targetMemberIds' in data) || isValidStringList(data.targetMemberIds, 200))
+        && (!('targetMemberNames' in data) || isValidStringList(data.targetMemberNames, 200))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityReport(data) {
+      return data.keys().hasAll([
+          'title', 'category', 'date', 'kecamatan', 'kodeUpa',
+          'location', 'attendeesCount', 'pic', 'summary',
+          'documentationUrl', 'status', 'programId',
+          'ownerId', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'category', 'date', 'kecamatan', 'kodeUpa',
+          'location', 'attendeesCount', 'pic', 'summary',
+          'documentationUrl', 'status', 'programId',
+          'ownerId', 'ownerName', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.category is string && data.category in ['Kajian & Pembinaan', 'Rapat Koordinasi', 'Sosial & Bakti', 'Pelatihan', 'Silaturahmi', 'Lainnya']
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.kecamatan is string && data.kecamatan.size() <= 100
+        && data.kodeUpa is string && data.kodeUpa.size() <= 80
+        && data.location is string && data.location.size() <= 160
+        && data.attendeesCount is number && data.attendeesCount >= 0 && data.attendeesCount <= 100000
+        && data.pic is string && data.pic.size() <= 120
+        && data.summary is string && data.summary.size() <= 2000
+        && data.documentationUrl is string && data.documentationUrl.size() <= 500 && data.documentationUrl.matches('^(https?://.*)?$')
+        && data.status is string && data.status in ['Draft', 'Terkirim', 'Selesai']
+        && data.programId is string && data.programId.size() <= 128 && data.programId.matches('^[a-zA-Z0-9_\\-]*$')
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMemberUpdate(data) {
+      return data.keys().hasAll([
+          'memberKey', 'nia', 'namaLengkap',
+          'alamatLengkapTinggal', 'rtTinggal', 'rwTinggal',
+          'kodeAlamatTinggal', 'kelurahanTinggal', 'kecamatanTinggal',
+          'kabKotaTinggal', 'provinsiTinggal',
+          'kelurahanKtp', 'kecamatanKtp', 'kabKotaKtp', 'provinsiKtp',
+          'pekerjaan', 'penghasilan', 'pendidikan', 'asuransiKesehatan',
+          'noHp', 'email', 'catatan',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'memberKey', 'nia', 'namaLengkap',
+          'alamatLengkapTinggal', 'rtTinggal', 'rwTinggal',
+          'kodeAlamatTinggal', 'kelurahanTinggal', 'kecamatanTinggal',
+          'kabKotaTinggal', 'provinsiTinggal',
+          'kelurahanKtp', 'kecamatanKtp', 'kabKotaKtp', 'provinsiKtp',
+          'pekerjaan', 'penghasilan', 'pendidikan', 'asuransiKesehatan',
+          'noHp', 'email', 'catatan',
+          'updatedByUid', 'updatedByName', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.memberKey)
+        && data.nia is string && data.nia.size() <= 60
+        && data.namaLengkap is string && data.namaLengkap.size() <= 160
+        && data.alamatLengkapTinggal is string && data.alamatLengkapTinggal.size() <= 300
+        && data.rtTinggal is string && data.rtTinggal.size() <= 10
+        && data.rwTinggal is string && data.rwTinggal.size() <= 10
+        && data.kodeAlamatTinggal is string && data.kodeAlamatTinggal.size() <= 60
+        && data.kelurahanTinggal is string && data.kelurahanTinggal.size() <= 100
+        && data.kecamatanTinggal is string && data.kecamatanTinggal.size() <= 100
+        && data.kabKotaTinggal is string && data.kabKotaTinggal.size() <= 100
+        && data.provinsiTinggal is string && data.provinsiTinggal.size() <= 100
+        && data.kelurahanKtp is string && data.kelurahanKtp.size() <= 100
+        && data.kecamatanKtp is string && data.kecamatanKtp.size() <= 100
+        && data.kabKotaKtp is string && data.kabKotaKtp.size() <= 100
+        && data.provinsiKtp is string && data.provinsiKtp.size() <= 100
+        && data.pekerjaan is string && data.pekerjaan.size() <= 120
+        && data.penghasilan is string && data.penghasilan.size() <= 120
+        && data.pendidikan is string && data.pendidikan.size() <= 120
+        && data.asuransiKesehatan is string && data.asuransiKesehatan.size() <= 120
+        && data.noHp is string && data.noHp.size() <= 40
+        && data.email is string && data.email.size() <= 160
+        && data.catatan is string && data.catatan.size() <= 500
+        && isValidId(data.updatedByUid)
+        && data.updatedByName is string && data.updatedByName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSelfUpdateSubmission(data) {
+      return data.keys().hasAll([
+          'memberKey', 'nia', 'namaLengkap',
+          'alamatLengkapTinggal', 'rtTinggal', 'rwTinggal',
+          'kodeAlamatTinggal', 'kelurahanTinggal', 'kecamatanTinggal',
+          'kabKotaTinggal', 'provinsiTinggal',
+          'pekerjaan', 'penghasilan', 'pendidikan', 'asuransiKesehatan',
+          'noHp', 'email', 'catatan',
+          'ownerId', 'ownerName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'memberKey', 'nia', 'namaLengkap',
+          'alamatLengkapTinggal', 'rtTinggal', 'rwTinggal',
+          'kodeAlamatTinggal', 'kelurahanTinggal', 'kecamatanTinggal',
+          'kabKotaTinggal', 'provinsiTinggal',
+          'pekerjaan', 'penghasilan', 'pendidikan', 'asuransiKesehatan',
+          'noHp', 'email', 'catatan',
+          'ownerId', 'ownerName', 'createdAt'
+        ])
+        && isValidId(data.memberKey)
+        && data.nia is string && data.nia.size() <= 60
+        && data.namaLengkap is string && data.namaLengkap.size() >= 1 && data.namaLengkap.size() <= 160
+        && data.alamatLengkapTinggal is string && data.alamatLengkapTinggal.size() <= 300
+        && data.rtTinggal is string && data.rtTinggal.size() <= 10
+        && data.rwTinggal is string && data.rwTinggal.size() <= 10
+        && data.kodeAlamatTinggal is string && data.kodeAlamatTinggal.size() <= 60
+        && data.kelurahanTinggal is string && data.kelurahanTinggal.size() <= 100
+        && data.kecamatanTinggal is string && data.kecamatanTinggal.size() <= 100
+        && data.kabKotaTinggal is string && data.kabKotaTinggal.size() <= 100
+        && data.provinsiTinggal is string && data.provinsiTinggal.size() <= 100
+        && data.pekerjaan is string && data.pekerjaan.size() <= 120
+        && data.penghasilan is string && data.penghasilan.size() <= 120
+        && data.pendidikan is string && data.pendidikan.size() <= 120
+        && data.asuransiKesehatan is string && data.asuransiKesehatan.size() <= 120
+        && data.noHp is string && data.noHp.size() <= 40
+        && data.email is string && data.email.size() <= 160
+        && data.catatan is string && data.catatan.size() <= 500
+        && isValidId(data.ownerId)
+        && data.ownerName is string && data.ownerName.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    function isValidDirectoryAccess(data) {
+      return data.keys().hasAll(['email', 'label', 'addedByUid', 'addedByName', 'createdAt'])
+        && data.keys().hasOnly(['email', 'label', 'addedByUid', 'addedByName', 'createdAt'])
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email == data.email.lower()
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.label is string && data.label.size() <= 120
+        && isValidId(data.addedByUid)
+        && data.addedByName is string && data.addedByName.size() <= 120
+        && data.createdAt is timestamp;
+    }
+
+    // Read-only admins marker collection
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && adminId == request.auth.uid;
+      allow list, create, update, delete: if false;
+    }
+
+    // ---- Program Komunitas ----
+    match /programs/{programId} {
+      allow get: if isSignedIn() && isValidId(programId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerified()
+        && isValidId(programId)
+        && isValidProgram(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(programId)
+        && isValidProgram(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'Selesai'
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'category', 'priority', 'status', 'description',
+                'targetAudience', 'targetCount', 'targetDate', 'location',
+                'pic', 'targetJenjangs', 'targetMemberIds', 'targetMemberNames',
+                'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(programId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ---- Laporan Kegiatan ----
+    match /activityReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && isValidActivityReport(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(reportId)
+        && isValidActivityReport(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().ownerId == request.auth.uid
+            && existing().status != 'Selesai'
+            && (
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'title', 'category', 'date', 'kecamatan', 'kodeUpa',
+                'location', 'attendeesCount', 'pic', 'summary',
+                'documentationUrl', 'status', 'programId', 'updatedAt'
+              ]) ||
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          )
+        );
+      allow delete: if isVerified() && isValidId(reportId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ---- Pembaruan Data Anggota ----
+    match /memberUpdates/{memberKey} {
+      allow get: if isSignedIn() && isValidId(memberKey) && (
+        existing().updatedByUid == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().updatedByUid == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerified()
+        && isValidId(memberKey)
+        && isValidMemberUpdate(incoming())
+        && incoming().memberKey == memberKey
+        && incoming().updatedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(memberKey)
+        && isValidMemberUpdate(incoming())
+        && incoming().memberKey == existing().memberKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() || (
+            existing().updatedByUid == request.auth.uid
+            && incoming().updatedByUid == request.auth.uid
+          )
+        );
+      allow delete: if isVerified() && isValidId(memberKey) && (
+        existing().updatedByUid == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ---- Pengajuan Update Mandiri Anggota (dari Link WA) ----
+    match /selfUpdateSubmissions/{submissionId} {
+      allow get: if isSignedIn() && isValidId(submissionId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow list: if isSignedIn() && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerified()
+        && isValidId(submissionId)
+        && isValidSelfUpdateSubmission(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerified() && isValidId(submissionId) && (
+        existing().ownerId == request.auth.uid || isAdmin()
+      );
+    }
+
+    // ---- Daftar Akun Google yang Diizinkan Membuka Link Direktori ----
+    match /directoryAccess/{accessId} {
+      allow get: if isVerified() && isValidId(accessId) && (
+        isAdmin() || existing().email == request.auth.token.email.lower()
+      );
+      allow list: if isVerified() && (
+        isAdmin() || existing().email == request.auth.token.email.lower()
+      );
+      allow create: if isAdmin()
+        && isValidId(accessId)
+        && isValidDirectoryAccess(incoming())
+        && incoming().addedByUid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(accessId);
+    }
+  }
+}
